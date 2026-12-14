@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>CNC Graphite Nipple Calculator</title>
+<meta name="theme-color" id="metaThemeColor" content="#0077b6" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="CNC Calc" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" href="./icon.png" />
+<link rel="apple-touch-icon" href="./icon.png" />
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --fg: #0f1923;
+    --primary: #0077b6;
+    --secondary: #e8edf2;
+    --muted: #64748b;
+    --border: #d1dce8;
+    --danger: #ef4444;
+    --x-bg: #e8f4fd;
+    --x-border: #0077b6;
+    --z-bg: #fef3e8;
+    --z-border: #e07b00;
+    --boss-border: #0d9488;
+    --boss-bg: #f0fdfb;
+    --ok-bg: #f0f9e8;
+    --ok-border: #3a8a00;
+    --ok-text: #2a6600;
+    /* Offset dark tokens */
+    --d-bg: #0A0A0C;
+    --d-card: #13131A;
+    --d-border: #22222E;
+    --d-input: #1C1C28;
+    --d-input-border: #2E2E40;
+    --d-text: #F0F0F8;
+    --d-muted: #7C7C99;
+    --d-orange: #FF7A1A;
+    --d-blue: #3A82F7;
+    --d-purple: #8B5CF6;
+    --d-green: #22C55E;
+    --d-red: #EF4444;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+  body.dark-mode {
+    background: var(--d-bg);
+    color: var(--d-text);
+  }
+
+  .tab-panel {
+    display: none;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px));
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .tab-panel.active { display: block; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 18px; }
+  .header h1 { margin: 0; font-size: 27px; font-weight: 800; color: var(--primary); letter-spacing: -0.4px; }
+  .header p { margin: 3px 0 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+
+  /* Reference card */
+  .ref-card {
+    background: #fffbeb;
+    border: 1.5px solid #f59e0b;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    cursor: pointer;
+  }
+  .ref-head { display: flex; align-items: center; gap: 8px; }
+  .ref-title { flex: 1; font-size: 13px; font-weight: 700; color: #92400e; letter-spacing: 0.8px; }
+  .ref-body { margin-top: 14px; display: none; }
+  .ref-card.open .ref-body { display: block; }
+  .ref-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 6px;
+    font-size: 11px; font-weight: 700; color: #fff; margin-bottom: 6px; letter-spacing: 0.4px;
+  }
+  .ref-text { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: #1c1c1e; }
+  .ref-note { margin: 0 0 6px; font-size: 12px; color: #78716c; font-style: italic; }
+  .ref-example {
+    background: #fef3c7; border-radius: 8px; padding: 10px;
+    font-size: 12px; font-weight: 500; color: #92400e; line-height: 1.5;
+  }
+  .ref-divider { height: 1px; background: #fcd34d; margin: 14px 0; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    border-left: 4px solid var(--primary);
+  }
+  .card.z-card { border-left-color: var(--z-border); }
+  .card.boss-card { border-left-color: var(--boss-border); }
+
+  .sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .tag {
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    color: #fff; letter-spacing: 0.9px; background: var(--x-border);
+  }
+  .tag.z { background: var(--z-border); }
+  .tag.boss { background: var(--boss-border); }
+  .sec-title { font-size: 18px; font-weight: 700; margin: 0; }
+  .sec-desc { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+
+  /* Side Toggle */
+  .side-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .side-btn {
+    flex: 1; min-height: 44px; border-radius: 10px;
+    border: 1.5px solid var(--primary); background: var(--bg);
+    color: var(--primary); font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .side-btn.active { background: var(--primary); color: #fff; }
+
+  /* Inputs */
+  .field { margin-bottom: 13px; }
+  .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; gap: 8px; }
+  label {
+    display: block; font-size: 12px; font-weight: 700; color: var(--fg);
+    text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 5px;
+  }
+  .label-row label { margin-bottom: 0; }
+  .opt-hint { font-size: 11px; color: var(--primary); font-style: italic; font-weight: 600; text-align: right; }
+  input[type="text"], input[type="number"], input[type="search"] {
+    width: 100%; height: 52px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: var(--bg);
+    padding: 0 14px; font-size: 19px; font-weight: 500; color: var(--fg);
+    outline: none;
+  }
+  input.hl-x { border-color: var(--x-border); background: var(--x-bg); }
+  input.hl-z { border-color: var(--z-border); background: var(--z-bg); }
+  input:focus { border-color: var(--primary); }
+
+  .err { color: var(--danger); font-size: 13px; font-weight: 600; margin: 6px 0 10px; }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+  .btn-calc {
+    flex: 1; height: 50px; border: none; border-radius: 10px;
+    background: var(--x-border); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .btn-calc.z { background: var(--z-border); }
+  .btn-calc.boss { background: var(--boss-border); }
+  .btn-clear {
+    height: 50px; padding: 0 18px; border: none; border-radius: 10px;
+    background: var(--secondary); color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+
+  /* Results */
+  .res-box {
+    margin-top: 16px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px;
+  }
+  .res-title {
+    font-size: 12px; font-weight: 800; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.9px; margin: 0 0 10px;
+  }
+  .math-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 13px; }
+  .math-k { font-weight: 600; color: var(--muted); }
+  .math-v { font-weight: 500; color: var(--fg); text-align: right; }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .big-label { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.9px; }
+  .big-val { text-align: center; font-size: 36px; font-weight: 800; color: var(--x-border); margin: 4px 0 12px; }
+  .big-val.z { color: var(--z-border); }
+  .big-val.boss { color: var(--boss-border); }
+
+  .action-box { padding: 12px; border-radius: 10px; border: 1.5px solid var(--x-border); background: var(--x-bg); }
+  .action-box.perfect { background: var(--ok-bg); border-color: var(--ok-border); }
+  .action-box.outward { background: #fff0e0; border-color: #e07b00; }
+  .action-box.z { background: var(--z-bg); border-color: var(--z-border); }
+  .action-box.boss { background: var(--boss-bg); border-color: var(--boss-border); }
+  .action-title { font-size: 12px; font-weight: 800; margin: 0 0 6px; letter-spacing: 0.2px; }
+  .action-text { font-size: 14px; line-height: 1.5; margin: 0; }
+  .action-note { font-size: 12px; color: var(--muted); font-style: italic; margin: 6px 0 0; }
+
+  .footer { text-align: center; padding: 14px 0 6px; font-size: 13px; color: var(--muted); font-style: italic; }
+
+  /* ── DARK OFFSET TAB ── */
+  #tab-offset { color: var(--d-text); }
+  .d-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .d-eyebrow { font-size: 10px; color: var(--d-muted); letter-spacing: 1.4px; text-transform: uppercase; }
+  .d-title { font-size: 25px; font-weight: 800; margin: 2px 0 0; }
+  .d-reset {
+    padding: 8px 15px; border-radius: 8px; border: 1px solid var(--d-red);
+    background: transparent; color: var(--d-red); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .d-card {
+    background: var(--d-card); border: 1px solid var(--d-border);
+    border-radius: 14px; padding: 16px; margin-bottom: 16px;
+  }
+  .d-card.acc-orange { border-left: 3px solid var(--d-orange); }
+  .d-card.acc-blue { border-left: 3px solid var(--d-blue); }
+  .d-card.acc-purple { border-left: 3px solid var(--d-purple); }
+
+  .d-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .d-badge { font-size: 10px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+  .d-ctitle { font-size: 18px; font-weight: 700; margin: 2px 0; }
+  .d-sub { font-size: 12px; color: var(--d-muted); margin-bottom: 6px; }
+  .d-ratio { background: var(--d-input); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--d-muted); font-weight: 600; }
+  .d-formula { font-size: 11px; color: var(--d-muted); font-style: italic; margin: 0 0 12px; }
+
+  .d-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+  .d-col-head { font-size: 11px; color: var(--d-muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; margin-bottom: 8px; }
+  .d-label { font-size: 11px; color: var(--d-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin: 0 0 4px; display: block; }
+  .d-input {
+    width: 100%; height: 46px !important; background: var(--d-input) !important;
+    border: 1px solid var(--d-input-border) !important; border-radius: 8px !important;
+    color: var(--d-text) !important; font-family: ui-monospace, Menlo, monospace;
+    font-size: 16px !important; padding: 0 10px !important; margin-bottom: 8px;
+  }
+  .d-diff-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .d-pill {
+    background: var(--d-bg); border: 1px solid var(--d-border); border-radius: 8px;
+    padding: 10px; text-align: center;
+  }
+  .d-pill-lbl { font-size: 10px; color: var(--d-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .d-pill-val { font-size: 17px; font-family: ui-monospace, Menlo, monospace; font-weight: 700; }
+  .d-pill-tag { font-size: 10px; font-weight: 600; margin-top: 3px; }
+
+  .d-btn {
+    width: 100%; height: 48px; border: none; border-radius: 10px;
+    color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 4px;
+  }
+  .d-today { margin-top: 14px; }
+  .d-today-h { font-size: 11px; color: var(--d-muted); letter-spacing: 1.4px; font-weight: 700; margin-bottom: 6px; }
+  .d-simple-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-top: 1px solid var(--d-border); margin-top: 6px;
+  }
+  .d-simple-val { font-size: 22px; font-family: ui-monospace, Menlo, monospace; font-weight: 700; }
+
+  .od-wrap { margin-top: 12px; border-top: 1px solid var(--d-border); padding-top: 12px; }
+  .od-box { background: var(--d-bg); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .od-tag { font-size: 10px; font-weight: 700; letter-spacing: 1.1px; margin-bottom: 6px; }
+  .od-apply { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .od-apply-val { font-size: 19px; font-family: ui-monospace, Menlo, monospace; font-weight: 700; }
+  .steps-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 8px; }
+  .step-cell { text-align: center; }
+  .step-num { font-size: 10px; color: var(--d-muted); margin-bottom: 3px; font-weight: 600; }
+  .step-in {
+    width: 100%; height: 36px !important; padding: 0 2px !important; text-align: center;
+    font-size: 12px !important; background: var(--d-input) !important;
+    border: 1px solid var(--d-input-border) !important; border-radius: 6px !important;
+    color: var(--d-text) !important; font-family: ui-monospace, Menlo, monospace;
+  }
+  .od-counter { font-size: 12px; color: var(--d-muted); font-family: ui-monospace, Menlo, monospace; margin-top: 6px; }
+
+  /* ── HISTORY TAB ── */
+  .h-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .h-title { margin: 0; font-size: 25px; font-weight: 800; color: var(--primary); }
+  .h-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); font-weight: 500; }
+  .h-clear {
+    padding: 7px 12px; border-radius: 8px; border: 1px solid var(--danger);
+    background: #fff; color: var(--danger); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .storage-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  .storage-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .storage-lbl { font-size: 12px; font-weight: 800; letter-spacing: 0.7px; }
+  .offline-pill {
+    background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text);
+    font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  }
+  .storage-path { font-size: 11px; font-family: ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; margin-bottom: 4px; }
+  .storage-meta { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .file-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .fbtn {
+    height: 42px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+    border: 1px solid transparent; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .fbtn.pri { background: var(--primary); color: #fff; }
+  .fbtn.teal { background: var(--boss-border); color: #fff; }
+  .fbtn.out { background: var(--bg); color: var(--primary); border-color: var(--primary); }
+
+  .status-banner {
+    margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--ok-border); background: var(--ok-bg); color: var(--ok-text);
+    display: none;
+  }
+  .status-banner.err-b { border-color: var(--danger); background: #fef2f2; color: var(--danger); }
+
+  .search-in { height: 42px !important; font-size: 14px !important; margin-bottom: 10px; background: #fff !important; }
+  .filter-bar { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .fpill {
+    flex-shrink: 0; padding: 6px 13px; border-radius: 99px; border: 1px solid var(--border);
+    background: #fff; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .fpill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .h-entry {
+    background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--primary);
+    border-radius: 12px; padding: 13px; margin-bottom: 11px;
+  }
+  .h-entry-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .h-badge { padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 800; color: #fff; }
+  .h-etitle { flex: 1; font-size: 14px; font-weight: 700; }
+  .h-del { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 4px 6px; }
+  .h-time { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .h-summary { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .h-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg); border-radius: 8px; padding: 9px; margin-bottom: 8px; font-size: 12px; }
+  .h-dhead { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .h-dline { margin-bottom: 2px; }
+  .h-note-btn { background: none; border: none; padding: 2px 0; color: var(--muted); font-size: 12px; font-style: italic; cursor: pointer; text-align: left; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 64px;
+    background: #ffffff; border-top: 1px solid var(--border);
+    display: flex; z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body.dark-mode .bottom-nav {
+    background: #13131A; border-top-color: #22222E;
+  }
+  .nav-btn {
+    flex: 1; background: none; border: none; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px;
+    color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn.active { color: var(--primary); }
+  body.dark-mode .nav-btn.active { color: #3A82F7; }
+  .nav-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+
+<!-- ==================== TAB 1: CALCULATOR ==================== -->
+<div id="tab-calc" class="tab-panel active">
+  <div class="header">
+    <h1>CNC Graphite</h1>
+    <p>Nipple Calculator · Offline Mode</p>
+  </div>
+
+  <!-- Chaser Quick Reference -->
+  <div id="refCard" class="ref-card" onclick="toggleRef()">
+    <div class="ref-head">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+      <span class="ref-title">CHASER QUICK REFERENCE</span>
+      <span id="refChevron" style="color:#92400e;font-weight:700;font-size:12px;">▼</span>
+    </div>
+    <div class="ref-body">
+      <div>
+        <span class="ref-badge" style="background:#ef4444;">READING TOO HIGH</span>
+        <p class="ref-text">Taper gauge reading is <strong>bigger</strong> than required → move chaser <strong>OUTSIDE</strong> the box</p>
+        <p class="ref-note">Chaser cuts more material → nipple gets shorter → reading decreases</p>
+        <div class="ref-example">Example: Required = 105.44 · Got = 105.60<br/>Reading is high → push chaser OUT → cuts more → reading drops to 105.44</div>
+      </div>
+      <div class="ref-divider"></div>
+      <div>
+        <span class="ref-badge" style="background:#22c55e;">READING TOO LOW</span>
+        <p class="ref-text">Taper gauge reading is <strong>smaller</strong> than required → move chaser <strong>INSIDE</strong> the box</p>
+        <p class="ref-note">Chaser cuts less material → nipple stays longer → reading increases</p>
+        <div class="ref-example">Example: Required = 105.44 · Got = 105.28<br/>Reading is low → pull chaser IN → cuts less → reading rises to 105.44</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 1: Taper -->
+  <div class="card">
+    <div class="sec-head">
+      <span class="tag">CHASER</span>
+      <h2 class="sec-title">Taper Length Correction</h2>
+    </div>
+    <p class="sec-desc">Adjusts chaser depth to fix taper geometry</p>
+
+    <div class="side-row">
+      <button id="btnHead" class="side-btn active" onclick="selectTaperSide('head')">Head</button>
+      <button id="btnTail" class="side-btn" onclick="selectTaperSide('tail')">Tail</button>
+    </div>
+    <p id="taperSideHint" class="sec-desc">Enter head readings. Each side is saved separately on this device.</p>
+
+    <div id="savedTaperBox" class="res-box" style="display:none;margin:0 0 14px;">
+      <div class="res-title">Saved Taper Corrections</div>
+      <div id="savedTaperHead" style="font-size:13px;margin-bottom:6px;"></div>
+      <div id="savedTaperTail" style="font-size:13px;"></div>
+    </div>
+
+    <div class="field">
+      <label>Target Length Min</label>
+      <input id="taperMin" type="number" step="any" inputmode="decimal" placeholder="e.g. 105.36" oninput="onTaperInput()" />
+    </div>
+    <div class="field">
+      <label>Target Length Max</label>
+      <input id="taperMax" type="number" step="any" inputmode="decimal" placeholder="e.g. 105.52" oninput="onTaperInput()" />
+    </div>
+    <div class="field">
+      <div class="label-row">
+        <label>Middle Target</label>
+        <span id="taperAutoHint" class="opt-hint">Optional — leave blank to auto-calculate</span>
+      </div>
+      <input id="taperMid" type="number" step="any" inputmode="decimal" placeholder="Leave blank to auto-calculate" oninput="onTaperInput()" />
+    </div>
+    <div class="field">
+      <label>Actual Taper Reading (Gauge)</label>
+      <input id="taperActual" class="hl-x" type="number" step="any" inputmode="decimal" placeholder="Enter gauge reading" oninput="onTaperInput()" />
+    </div>
+    <div id="taperErr" class="err" style="display:none;"></div>
+    <div class="btn-row">
+      <button class="btn-calc" onclick="calcTaper()">Calculate Chaser Offset</button>
+      <button id="btnClearTaper" class="btn-clear" onclick="clearTaper()">Clear Head</button>
+    </div>
+    <div id="taperRes" class="res-box" style="display:none;"></div>
+  </div>
+
+  <!-- Section 2: Thread -->
+  <div class="card z-card">
+    <div class="sec-head">
+      <span class="tag z">X-AXIS</span>
+      <h2 class="sec-title">Thread Size Correction</h2>
+    </div>
+    <p class="sec-desc">Shifts tool along X-axis to fix thread fit</p>
+
+    <div class="field">
+      <label>Target Size Min</label>
+      <input id="threadMin" type="number" step="any" inputmode="decimal" placeholder="e.g. 47.51" oninput="onThreadInput()" />
+    </div>
+    <div class="field">
+      <label>Target Size Max</label>
+      <input id="threadMax" type="number" step="any" inputmode="decimal" placeholder="e.g. 47.75" oninput="onThreadInput()" />
+    </div>
+    <div class="field">
+      <div class="label-row">
+        <label>Middle Target</label>
+        <span id="threadAutoHint" class="opt-hint">Optional — leave blank to auto-calculate</span>
+      </div>
+      <input id="threadMid" type="number" step="any" inputmode="decimal" placeholder="Leave blank to auto-calculate" oninput="onThreadInput()" />
+    </div>
+    <div class="field">
+      <label>Actual Size Reading (Gauge)</label>
+      <input id="threadActual" class="hl-z" type="number" step="any" inputmode="decimal" placeholder="Enter gauge reading" oninput="onThreadInput()" />
+    </div>
+    <div id="threadErr" class="err" style="display:none;"></div>
+    <div class="btn-row">
+      <button class="btn-calc z" onclick="calcThread()">Calculate X-Axis Offset</button>
+      <button class="btn-clear" onclick="clearThread()">Clear</button>
+    </div>
+    <div id="threadRes" class="res-box" style="display:none;"></div>
+  </div>
+
+  <!-- Section 3: Boss -->
+  <div class="card boss-card">
+    <div class="sec-head">
+      <span class="tag boss">BOSS</span>
+      <h2 class="sec-title">Boss Dia Rectification</h2>
+    </div>
+    <p class="sec-desc">Corrects boss diameter difference between Head and Tail sides</p>
+
+    <div class="field">
+      <label>Head Side Boss Dia</label>
+      <input id="bossHead" type="number" step="any" inputmode="decimal" placeholder="e.g. 50.250" oninput="onBossInput()" />
+    </div>
+    <div class="field">
+      <label>Tail Side Boss Dia</label>
+      <input id="bossTail" type="number" step="any" inputmode="decimal" placeholder="e.g. 50.230" oninput="onBossInput()" />
+    </div>
+    <div id="bossErr" class="err" style="display:none;"></div>
+    <div class="btn-row">
+      <button class="btn-calc boss" onclick="calcBoss()">Calculate Boss Correction</button>
+      <button class="btn-clear" onclick="clearBoss()">Clear</button>
+    </div>
+    <div id="bossRes" class="res-box" style="display:none;"></div>
+  </div>
+
+  <div class="footer">Developed by Shambhu Nath</div>
+</div>
+
+<!-- ==================== TAB 2: CNC OFFSET ==================== -->
+<div id="tab-offset" class="tab-panel">
+  <div class="d-header">
+    <div>
+      <div class="d-eyebrow">SHAMBHU NATH MAJI</div>
+      <div class="d-title">CNC Offset</div>
+    </div>
+    <button class="d-reset" onclick="resetOffset()">Reset</button>
+  </div>
+
+  <div class="d-card">
+    <div class="d-ctitle" style="margin-bottom:10px;">Part Measurements</div>
+    <div class="d-grid">
+      <div>
+        <div class="d-col-head">Previous Day</div>
+        <label class="d-label">Diameter</label>
+        <input id="prevDia" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+        <label class="d-label">Length</label>
+        <input id="prevLen" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+      <div>
+        <div class="d-col-head">Today</div>
+        <label class="d-label">Diameter</label>
+        <input id="todayDia" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+        <label class="d-label">Length</label>
+        <input id="todayLen" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+    </div>
+    <div class="d-diff-row">
+      <div id="diaDiffPill" class="d-pill"><div class="d-pill-lbl">Dia Diff</div><div class="d-pill-val" style="color:var(--d-muted);">—</div></div>
+      <div id="lenDiffPill" class="d-pill"><div class="d-pill-lbl">Len Diff</div><div class="d-pill-val" style="color:var(--d-muted);">—</div></div>
+    </div>
+  </div>
+
+  <!-- Machine 24 -->
+  <div class="d-card acc-orange">
+    <div class="d-card-top">
+      <div>
+        <div class="d-badge" style="color:var(--d-orange);">MACHINE 24</div>
+        <div class="d-ctitle">Facing Tool</div>
+        <div class="d-sub">block ;M62 &amp; ;M60</div>
+      </div>
+      <div class="d-ratio">Ratio 2:1</div>
+    </div>
+    <p class="d-formula">New R1 = Prev R1 + LenDiff · New R2 = Prev R2 + LenDiff ÷ 2</p>
+    <div class="d-grid">
+      <div>
+        <label class="d-label">Prev Day R1</label>
+        <input id="m24PrevR1" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+      <div>
+        <label class="d-label">Prev Day R2</label>
+        <input id="m24PrevR2" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+    </div>
+    <div id="m24Err" class="err" style="display:none;"></div>
+    <button class="d-btn" style="background:var(--d-orange);" onclick="calcM24()">Calculate</button>
+    <div id="m24Today" class="d-today" style="display:none;"></div>
+  </div>
+
+  <!-- Machine 26 -->
+  <div class="d-card acc-blue">
+    <div class="d-card-top">
+      <div>
+        <div class="d-badge" style="color:var(--d-blue);">MACHINE 26</div>
+        <div class="d-ctitle">Turning Tool</div>
+        <div class="d-sub">on second cut from 270 X 356</div>
+      </div>
+      <div class="d-ratio">Ratio 1:1</div>
+    </div>
+    <p class="d-formula">New R1 = Prev R1 + DiaDiff · New R2 = Prev R2 + DiaDiff</p>
+    <div class="d-grid">
+      <div>
+        <label class="d-label">Prev Day R1</label>
+        <input id="m26PrevR1" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+      <div>
+        <label class="d-label">Prev Day R2</label>
+        <input id="m26PrevR2" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+    </div>
+    <div id="m26Err" class="err" style="display:none;"></div>
+    <button class="d-btn" style="background:var(--d-blue);" onclick="calcM26()">Calculate</button>
+    <div id="m26Today" class="d-today" style="display:none;"></div>
+  </div>
+
+  <!-- Machine 21 -->
+  <div class="d-card acc-purple">
+    <div class="d-card-top">
+      <div>
+        <div class="d-badge" style="color:var(--d-purple);">MACHINE 21</div>
+        <div class="d-ctitle">Threading Tool</div>
+        <div class="d-sub">execute the program first</div>
+      </div>
+      <div class="d-ratio">Ratio 1:1</div>
+    </div>
+    <p class="d-formula">New Head A = Prev Head A + DiaDiff · New Tail B = Prev Tail B + DiaDiff</p>
+    <div class="d-grid">
+      <div>
+        <label class="d-label">Prev Day Head A</label>
+        <input id="m21PrevR1" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+      <div>
+        <label class="d-label">Prev Day Tail B</label>
+        <input id="m21PrevR2" class="d-input" type="text" inputmode="decimal" placeholder="0.0000" oninput="onOffsetInput()" />
+      </div>
+    </div>
+    <div id="m21Err" class="err" style="display:none;"></div>
+    <button class="d-btn" style="background:var(--d-purple);" onclick="calcM21()">Calculate</button>
+    <div id="m21Today" class="d-today" style="display:none;"></div>
+  </div>
+
+  <div class="footer" style="color:var(--d-muted);">Developed by Shambhu Nath</div>
+</div>
+
+<!-- ==================== TAB 3: HISTORY & FILES ==================== -->
+<div id="tab-history" class="tab-panel">
+  <div class="h-top">
+    <div>
+      <h2 class="h-title">History &amp; Files</h2>
+      <p id="historyCount" class="h-sub">Offline Calculation Log (0 saved)</p>
+    </div>
+    <button id="btnClearHistory" class="h-clear" onclick="clearAllHistory()" style="display:none;">Clear</button>
+  </div>
+
+  <div class="storage-card">
+    <div class="storage-row">
+      <span class="storage-lbl">DEVICE FILE STORAGE</span>
+      <span class="offline-pill">OFFLINE</span>
+    </div>
+    <div id="storagePathTxt" class="storage-path">cnc-calculator-history.json</div>
+    <div id="lastSavedTxt" class="storage-meta">Auto-saves every calculation to device storage</div>
+    <div class="file-grid">
+      <button class="fbtn pri" onclick="exportHistory('json')">Save to Folder</button>
+      <button class="fbtn teal" onclick="exportHistory('csv')">Export CSV</button>
+    </div>
+    <div class="file-grid">
+      <button class="fbtn out" onclick="shareHistory()">Share Backup</button>
+      <button class="fbtn out" onclick="triggerImport()">Import File</button>
+    </div>
+    <input id="webFileInput" type="file" accept=".json,application/json,text/plain" style="display:none;" onchange="handleWebFileImport(event)" />
+    <div id="fileStatus" class="status-banner"></div>
+  </div>
+
+  <input id="historySearch" class="search-in" type="search" placeholder="Search readings, machines, or notes..." oninput="renderHistory()" />
+
+  <div class="filter-bar" id="filterBar">
+    <button class="fpill active" data-cat="all" onclick="setFilter('all')">All</button>
+    <button class="fpill" data-cat="taper" onclick="setFilter('taper')">Taper</button>
+    <button class="fpill" data-cat="thread" onclick="setFilter('thread')">Thread</button>
+    <button class="fpill" data-cat="boss" onclick="setFilter('boss')">Boss</button>
+    <button class="fpill" data-cat="m24" onclick="setFilter('m24')">M24</button>
+    <button class="fpill" data-cat="m26" onclick="setFilter('m26')">M26</button>
+    <button class="fpill" data-cat="m21" onclick="setFilter('m21')">M21</button>
+  </div>
+
+  <div id="historyList"></div>
+</div>
+
+<!-- ==================== BOTTOM NAV ==================== -->
+<nav class="bottom-nav">
+  <button id="nav-calc" class="nav-btn active" onclick="switchTab('calc')">
+    <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    <span>Calculator</span>
+  </button>
+  <button id="nav-offset" class="nav-btn" onclick="switchTab('offset')">
+    <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+    <span>CNC Offset</span>
+  </button>
+  <button id="nav-history" class="nav-btn" onclick="switchTab('history')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span>History</span>
+  </button>
+</nav>
+
+<script>
+const CALC_KEY = "@cnc_calculator_inputs";
+const OFFSET_KEY = "@cnc_offset_inputs";
+const HISTORY_KEY = "@cnc_history_records_v1";
+
+function haptic() {
+  try { if (window.AndroidBridge && window.AndroidBridge.haptic) window.AndroidBridge.haptic(); } catch(e) {}
+}
+
+function parseSafe(val) {
+  const s = String(val ?? "").trim();
+  if (s === "" || s === "-" || s === ".") return null;
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function r3(n) { return Math.round(n * 1000) / 1000; }
+function fmt4(n) { return n.toFixed(4); }
+function esc(str) {
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+/* ==================== TAB SWITCHING ==================== */
+function switchTab(name) {
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  document.getElementById("nav-" + name).classList.add("active");
+  const isDark = name === "offset";
+  document.body.classList.toggle("dark-mode", isDark);
+  const meta = document.getElementById("metaThemeColor");
+  if (meta) meta.setAttribute("content", isDark ? "#0A0A0C" : "#0077b6");
+  try { if (window.AndroidBridge && window.AndroidBridge.setThemeMode) window.AndroidBridge.setThemeMode(isDark ? "dark" : "light"); } catch(e) {}
+  if (name === "history") renderHistory();
+  window.scrollTo(0, 0);
+}
+
+/* ==================== HISTORY ENGINE ==================== */
+let historyEntries = [];
+let activeFilter = "all";
+
+function loadHistory() {
+  let loaded = [];
+  try {
+    if (window.AndroidBridge && window.AndroidBridge.loadAutoHistory) {
+      const rawFile = window.AndroidBridge.loadAutoHistory();
+      if (rawFile) {
+        const parsed = JSON.parse(rawFile);
+        loaded = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.entries) ? parsed.entries : []);
+      }
+    }
+  } catch(e) {}
+  if (loaded.length === 0) {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) loaded = parsed;
+      }
+    } catch(e) {}
+  }
+  historyEntries = loaded;
+  try {
+    if (window.AndroidBridge && window.AndroidBridge.getStoragePath) {
+      document.getElementById("storagePathTxt").textContent = window.AndroidBridge.getStoragePath();
+    } else {
+      document.getElementById("storagePathTxt").textContent = "Local Browser Storage (cnc-calculator-history.json)";
+    }
+  } catch(e) {}
+}
+
+function saveHistory() {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyEntries)); } catch(e) {}
+  try {
+    if (window.AndroidBridge && window.AndroidBridge.saveAutoHistory) {
+      const payload = JSON.stringify({
+        app: "CNC Graphite Nipple Calculator",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        entries: historyEntries
+      }, null, 2);
+      window.AndroidBridge.saveAutoHistory(payload);
+    }
+  } catch(e) {}
+  document.getElementById("lastSavedTxt").textContent = "Last auto-saved: " + new Date().toLocaleTimeString();
+}
+
+function addHistoryEntry(entry) {
+  const rec = Object.assign({
+    id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+    timestamp: new Date().toISOString()
+  }, entry);
+  historyEntries.unshift(rec);
+  if (historyEntries.length > 1000) historyEntries = historyEntries.slice(0, 1000);
+  saveHistory();
+}
+
+function showFileStatus(ok, msg) {
+  const el = document.getElementById("fileStatus");
+  el.textContent = msg;
+  el.className = "status-banner" + (ok ? "" : " err-b");
+  el.style.display = "block";
+}
+window.__onAndroidFileStatus = function(ok, msg) { showFileStatus(ok, msg); };
+
+function buildExport(format) {
+  const now = new Date();
+  const stamp = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0") + "_" + String(now.getHours()).padStart(2,"0") + "-" + String(now.getMinutes()).padStart(2,"0");
+  if (format === "csv") {
+    const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const header = "Timestamp,Category,Title,Summary,Inputs,Results,Note";
+    const rows = historyEntries.map(e => [
+      q(new Date(e.timestamp).toLocaleString()),
+      q(e.category.toUpperCase()),
+      q(e.title),
+      q(e.summary),
+      q(Object.entries(e.inputs || {}).map(([k,v]) => k + ": " + v).join(" | ")),
+      q(Object.entries(e.results || {}).map(([k,v]) => k + ": " + v).join(" | ")),
+      q(e.note || "")
+    ].join(","));
+    return { filename: "cnc-history-" + stamp + ".csv", mime: "text/csv", content: [header, ...rows].join("\n") };
+  }
+  return {
+    filename: "cnc-history-" + stamp + ".json",
+    mime: "application/json",
+    content: JSON.stringify({
+      app: "CNC Graphite Nipple Calculator",
+      version: 1,
+      exportedAt: now.toISOString(),
+      count: historyEntries.length,
+      entries: historyEntries
+    }, null, 2)
+  };
+}
+
+function downloadWeb(filename, mime, content) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportHistory(format) {
+  haptic();
+  if (historyEntries.length === 0) { showFileStatus(false, "No calculation history to export yet."); return; }
+  const { filename, mime, content } = buildExport(format);
+  if (window.AndroidBridge && window.AndroidBridge.exportFile) {
+    window.AndroidBridge.exportFile(filename, mime, content);
+  } else {
+    downloadWeb(filename, mime, content);
+    showFileStatus(true, "Downloaded " + filename + " (" + historyEntries.length + " records).");
+  }
+}
+
+async function shareHistory() {
+  haptic();
+  if (historyEntries.length === 0) { showFileStatus(false, "No calculation history to share yet."); return; }
+  const { filename, mime, content } = buildExport("json");
+  if (window.AndroidBridge && window.AndroidBridge.shareFile) {
+    window.AndroidBridge.shareFile(filename, mime, content);
+    return;
+  }
+  try {
+    const file = new File([content], filename, { type: mime });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "CNC Calculator History Backup" });
+      showFileStatus(true, "Shared " + filename + " (" + historyEntries.length + " records).");
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") { showFileStatus(false, "Share cancelled."); return; }
+  }
+  downloadWeb(filename, mime, content);
+  showFileStatus(true, "Downloaded " + filename + " (" + historyEntries.length + " records).");
+}
+
+function triggerImport() {
+  haptic();
+  if (window.AndroidBridge && window.AndroidBridge.importFile) {
+    window.AndroidBridge.importFile();
+  } else {
+    document.getElementById("webFileInput").click();
+  }
+}
+
+function processImportedJson(text) {
+  try {
+    const parsed = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.entries) ? parsed.entries : null);
+    if (!list) { showFileStatus(false, "Invalid CNC history JSON file."); return; }
+    const valid = list.filter(x => x && typeof x.id === "string" && typeof x.title === "string" && typeof x.summary === "string");
+    if (valid.length === 0) { showFileStatus(false, "No valid records found in file."); return; }
+    const existing = new Set(historyEntries.map(e => e.id));
+    const added = valid.filter(e => !existing.has(e.id));
+    historyEntries = [...added, ...historyEntries].sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 1000);
+    saveHistory();
+    renderHistory();
+    showFileStatus(true, added.length > 0 ? ("Imported " + added.length + " new record(s).") : ("All " + valid.length + " records already exist."));
+  } catch(e) {
+    showFileStatus(false, "Could not read JSON file.");
+  }
+}
+window.__onAndroidFileImport = processImportedJson;
+function handleWebFileImport(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => processImportedJson(String(reader.result || ""));
+  reader.readAsText(file);
+  ev.target.value = "";
+}
+
+function setFilter(cat) {
+  activeFilter = cat;
+  document.querySelectorAll(".fpill").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
+  renderHistory();
+}
+
+function deleteHistoryEntry(id) {
+  haptic();
+  historyEntries = historyEntries.filter(e => e.id !== id);
+  saveHistory();
+  renderHistory();
+}
+
+function editHistoryNote(id) {
+  const item = historyEntries.find(e => e.id === id);
+  if (!item) return;
+  const val = prompt("Part / batch / shift note:", item.note || "");
+  if (val === null) return;
+  item.note = val.trim() || undefined;
+  saveHistory();
+  renderHistory();
+}
+
+function clearAllHistory() {
+  if (!confirm("Delete all saved calculation history on this device?")) return;
+  haptic();
+  historyEntries = [];
+  saveHistory();
+  renderHistory();
+  showFileStatus(true, "All calculation history cleared.");
+}
+
+function catColor(cat) {
+  return ({ taper:"#0077b6", thread:"#e07b00", boss:"#0d9488", m24:"#FF7A1A", m26:"#3A82F7", m21:"#8B5CF6" })[cat] || "#0077b6";
+}
+function catTag(cat) {
+  return ({ taper:"CHASER", thread:"X-AXIS", boss:"BOSS", m24:"M24", m26:"M26", m21:"M21" })[cat] || cat.toUpperCase();
+}
+
+function renderHistory() {
+  document.getElementById("historyCount").textContent = "Offline Calculation Log (" + historyEntries.length + " saved)";
+  document.getElementById("btnClearHistory").style.display = historyEntries.length > 0 ? "inline-block" : "none";
+  const q = (document.getElementById("historySearch").value || "").trim().toLowerCase();
+  const list = historyEntries.filter(item => {
+    if (activeFilter !== "all" && item.category !== activeFilter) return false;
+    if (!q) return true;
+    return item.title.toLowerCase().includes(q) ||
+      item.summary.toLowerCase().includes(q) ||
+      (item.note || "").toLowerCase().includes(q) ||
+      Object.values(item.inputs || {}).some(v => String(v).toLowerCase().includes(q)) ||
+      Object.values(item.results || {}).some(v => String(v).toLowerCase().includes(q));
+  });
+  const container = document.getElementById("historyList");
+  if (list.length === 0) {
+    container.innerHTML = '<div class="empty-state"><strong>' + (historyEntries.length === 0 ? 'No calculations saved yet' : 'No matching records') + '</strong><p style="font-size:13px;margin-top:6px;">Every Taper, Thread, Boss, and CNC Offset calculation is automatically stored in your offline history file.</p></div>';
+    return;
+  }
+  container.innerHTML = list.map(item => {
+    const col = catColor(item.category);
+    const inRows = Object.entries(item.inputs || {}).map(([k,v]) => '<div class="h-dline"><strong>' + esc(k) + ':</strong> ' + esc(v) + '</div>').join("");
+    const resRows = Object.entries(item.results || {}).map(([k,v]) => '<div class="h-dline"><strong>' + esc(k) + ':</strong> ' + esc(v) + '</div>').join("");
+    return '<div class="h-entry" style="border-left-color:' + col + ';">' +
+      '<div class="h-entry-top">' +
+        '<span class="h-badge" style="background:' + col + ';">' + catTag(item.category) + '</span>' +
+        '<span class="h-etitle">' + esc(item.title) + '</span>' +
+        '<button class="h-del" onclick="deleteHistoryEntry(\'' + esc(item.id) + '\')" title="Delete">✕</button>' +
+      '</div>' +
+      '<div class="h-time">' + esc(new Date(item.timestamp).toLocaleString()) + '</div>' +
+      '<div class="h-summary" style="color:' + col + ';">' + esc(item.summary) + '</div>' +
+      '<div class="h-details"><div><div class="h-dhead">Inputs</div>' + inRows + '</div><div><div class="h-dhead">Results</div>' + resRows + '</div></div>' +
+      '<button class="h-note-btn" onclick="editHistoryNote(\'' + esc(item.id) + '\')">✎ ' + (item.note ? esc(item.note) : 'Add part / batch note') + '</button>' +
+    '</div>';
+  }).join("");
+}
+
+/* ==================== TAB 1: CALCULATOR ==================== */
+let calcState = {
+  selectedTaperSide: "head",
+  taperSides: {
+    head: { inputs: { targetMin:"", targetMax:"", customMiddleTarget:"", actualReading:"" }, result: null },
+    tail: { inputs: { targetMin:"", targetMax:"", customMiddleTarget:"", actualReading:"" }, result: null }
+  },
+  threadInputs: { targetMin:"", targetMax:"", customMiddleTarget:"", actualReading:"" },
+  bossInputs: { headDia:"", tailDia:"" }
+};
+
+function toggleRef() {
+  const c = document.getElementById("refCard");
+  c.classList.toggle("open");
+  document.getElementById("refChevron").textContent = c.classList.contains("open") ? "▲" : "▼";
+}
+
+function saveCalcState() {
+  try { localStorage.setItem(CALC_KEY, JSON.stringify(calcState)); } catch(e) {}
+}
+
+function loadCalcState() {
+  try {
+    const raw = localStorage.getItem(CALC_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s.taperSides) calcState.taperSides = s.taperSides;
+      if (s.selectedTaperSide === "tail") calcState.selectedTaperSide = "tail";
+      if (s.threadInputs) calcState.threadInputs = s.threadInputs;
+      if (s.bossInputs) calcState.bossInputs = s.bossInputs;
+    }
+  } catch(e) {}
+  syncCalcUI();
+}
+
+function syncCalcUI() {
+  const side = calcState.selectedTaperSide;
+  const label = side === "head" ? "Head" : "Tail";
+  document.getElementById("btnHead").classList.toggle("active", side === "head");
+  document.getElementById("btnTail").classList.toggle("active", side === "tail");
+  document.getElementById("taperSideHint").textContent = "Enter " + label.toLowerCase() + " readings. Each side is saved separately on this device.";
+  document.getElementById("btnClearTaper").textContent = "Clear " + label;
+
+  const ti = calcState.taperSides[side].inputs;
+  document.getElementById("taperMin").value = ti.targetMin;
+  document.getElementById("taperMax").value = ti.targetMax;
+  document.getElementById("taperMid").value = ti.customMiddleTarget;
+  document.getElementById("taperActual").value = ti.actualReading;
+  updateTaperAutoHint();
+  renderSavedTaperSummary();
+  renderTaperResult();
+
+  document.getElementById("threadMin").value = calcState.threadInputs.targetMin;
+  document.getElementById("threadMax").value = calcState.threadInputs.targetMax;
+  document.getElementById("threadMid").value = calcState.threadInputs.customMiddleTarget;
+  document.getElementById("threadActual").value = calcState.threadInputs.actualReading;
+  updateThreadAutoHint();
+
+  document.getElementById("bossHead").value = calcState.bossInputs.headDia;
+  document.getElementById("bossTail").value = calcState.bossInputs.tailDia;
+}
+
+function selectTaperSide(side) {
+  calcState.selectedTaperSide = side;
+  document.getElementById("taperErr").style.display = "none";
+  saveCalcState();
+  syncCalcUI();
+}
+
+function updateTaperAutoHint() {
+  const ti = calcState.taperSides[calcState.selectedTaperSide].inputs;
+  const mn = parseSafe(ti.targetMin), mx = parseSafe(ti.targetMax);
+  document.getElementById("taperAutoHint").textContent =
+    (ti.customMiddleTarget === "" && ti.targetMin !== "" && ti.targetMax !== "")
+      ? ("Auto: " + (mn !== null && mx !== null && mn < mx ? r3((mn + mx) / 2).toFixed(3) : "—"))
+      : "Optional — leave blank to auto-calculate";
+}
+
+function onTaperInput() {
+  const side = calcState.selectedTaperSide;
+  calcState.taperSides[side].inputs = {
+    targetMin: document.getElementById("taperMin").value,
+    targetMax: document.getElementById("taperMax").value,
+    customMiddleTarget: document.getElementById("taperMid").value,
+    actualReading: document.getElementById("taperActual").value
+  };
+  calcState.taperSides[side].result = null;
+  updateTaperAutoHint();
+  renderSavedTaperSummary();
+  renderTaperResult();
+  saveCalcState();
+}
+
+function renderSavedTaperSummary() {
+  const hr = calcState.taperSides.head.result;
+  const tr = calcState.taperSides.tail.result;
+  const box = document.getElementById("savedTaperBox");
+  if (!hr && !tr) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  const fmt = (r) => r ? (r.offset.toFixed(3) + " mm — " + (r.direction === "perfect" ? "On target" : r.direction === "inward" ? "Move INWARD" : "Move OUTWARD")) : "Not calculated yet";
+  document.getElementById("savedTaperHead").textContent = "Head = " + fmt(hr);
+  document.getElementById("savedTaperTail").textContent = "Tail = " + fmt(tr);
+}
+
+function renderTaperResult() {
+  const side = calcState.selectedTaperSide;
+  const label = side === "head" ? "Head" : "Tail";
+  const r = calcState.taperSides[side].result;
+  const box = document.getElementById("taperRes");
+  if (!r) { box.style.display = "none"; return; }
+  const actual = parseSafe(calcState.taperSides[side].inputs.actualReading);
+  let actionHtml = "";
+  if (r.direction === "perfect") {
+    actionHtml = '<div class="action-box perfect"><div class="action-title">ON TARGET</div><p class="action-text">Reading is at the middle target. No adjustment needed.</p></div>';
+  } else if (r.direction === "inward") {
+    actionHtml = '<div class="action-box"><div class="action-title">PART TOO THIN — Move Chaser INWARD / FOR THICK TAPER</div><p class="action-text">Pull chaser INTO the rectangle box by <strong>-' + (r.offset / 0.01).toFixed(0) + ' mm</strong></p><p class="action-note">Cuts shallower → increases taper length</p></div>';
+  } else {
+    actionHtml = '<div class="action-box outward"><div class="action-title">PART TOO FAT — Move Chaser OUTWARD / FOR THINING TAPER</div><p class="action-text">Push chaser OUT from the rectangle box by <strong>+' + (r.offset / 0.01).toFixed(0) + ' mm</strong></p><p class="action-note">Cuts deeper → decreases taper length</p></div>';
+  }
+  box.innerHTML =
+    '<div class="res-title">' + label + ' Length Correction</div>' +
+    '<div class="math-row"><span class="math-k">Middle Target:</span><span class="math-v">' + r.middleTarget.toFixed(3) + ' mm</span></div>' +
+    '<div class="math-row"><span class="math-k">Deviation:</span><span class="math-v">|' + r.middleTarget.toFixed(3) + ' - ' + (actual !== null ? actual.toFixed(3) : "") + '| = ' + r.deviation.toFixed(3) + ' mm</span></div>' +
+    '<div class="math-row"><span class="math-k">Offset Formula:</span><span class="math-v">' + r.deviation.toFixed(3) + ' ÷ 6.0 = ' + r.offset.toFixed(3) + ' mm</span></div>' +
+    '<div class="divider"></div>' +
+    '<div class="big-label">X-Axis Chaser Offset</div>' +
+    '<div class="big-val">' + r.offset.toFixed(3) + ' mm</div>' +
+    actionHtml;
+  box.style.display = "block";
+}
+
+function calcTaper() {
+  const side = calcState.selectedTaperSide;
+  const label = side === "head" ? "Head" : "Tail";
+  const ti = calcState.taperSides[side].inputs;
+  const min = parseSafe(ti.targetMin), max = parseSafe(ti.targetMax), actual = parseSafe(ti.actualReading), customMid = parseSafe(ti.customMiddleTarget);
+  const errEl = document.getElementById("taperErr");
+  if (min === null || max === null || actual === null) {
+    errEl.textContent = "Please fill in Target Min, Target Max and Actual Reading."; errEl.style.display = "block"; return;
+  }
+  if (min >= max) {
+    errEl.textContent = "Target Min must be less than Target Max."; errEl.style.display = "block"; return;
+  }
+  errEl.style.display = "none";
+  const autoMid = r3((min + max) / 2);
+  const middleTarget = customMid !== null ? r3(customMid) : autoMid;
+  const deviation = r3(Math.abs(middleTarget - actual));
+  const offset = r3(deviation / 6.0);
+  let direction = "perfect";
+  if (actual < middleTarget) direction = "inward";
+  else if (actual > middleTarget) direction = "outward";
+
+  haptic();
+  calcState.taperSides[side].result = { middleTarget, deviation, offset, direction };
+  saveCalcState();
+  renderSavedTaperSummary();
+  renderTaperResult();
+
+  const dirLabel = direction === "perfect" ? "On target" : direction === "inward" ? ("Move INWARD (-" + (offset/0.01).toFixed(0) + " mm)") : ("Move OUTWARD (+" + (offset/0.01).toFixed(0) + " mm)");
+  addHistoryEntry({
+    category: "taper",
+    title: label + " Taper Correction",
+    summary: offset.toFixed(3) + " mm — " + dirLabel,
+    inputs: { Side: label, "Target Min": min.toFixed(3), "Target Max": max.toFixed(3), "Actual Gauge": actual.toFixed(3) },
+    results: { "Middle Target": middleTarget.toFixed(3) + " mm", Deviation: deviation.toFixed(3) + " mm", "Chaser Offset": offset.toFixed(3) + " mm", Action: dirLabel }
+  });
+}
+
+function clearTaper() {
+  const side = calcState.selectedTaperSide;
+  calcState.taperSides[side] = { inputs: { targetMin:"", targetMax:"", customMiddleTarget:"", actualReading:"" }, result: null };
+  document.getElementById("taperErr").style.display = "none";
+  saveCalcState();
+  syncCalcUI();
+}
+
+function updateThreadAutoHint() {
+  const ti = calcState.threadInputs;
+  const mn = parseSafe(ti.targetMin), mx = parseSafe(ti.targetMax);
+  document.getElementById("threadAutoHint").textContent =
+    (ti.customMiddleTarget === "" && ti.targetMin !== "" && ti.targetMax !== "")
+      ? ("Auto: " + (mn !== null && mx !== null && mn < mx ? r3((mn + mx) / 2).toFixed(3) : "—"))
+      : "Optional — leave blank to auto-calculate";
+}
+
+function onThreadInput() {
+  calcState.threadInputs = {
+    targetMin: document.getElementById("threadMin").value,
+    targetMax: document.getElementById("threadMax").value,
+    customMiddleTarget: document.getElementById("threadMid").value,
+    actualReading: document.getElementById("threadActual").value
+  };
+  updateThreadAutoHint();
+  saveCalcState();
+}
+
+function calcThread() {
+  const ti = calcState.threadInputs;
+  const min = parseSafe(ti.targetMin), max = parseSafe(ti.targetMax), actual = parseSafe(ti.actualReading), customMid = parseSafe(ti.customMiddleTarget);
+  const errEl = document.getElementById("threadErr");
+  const box = document.getElementById("threadRes");
+  if (min === null || max === null || actual === null) {
+    errEl.textContent = "Please fill in Target Min, Target Max and Actual Reading."; errEl.style.display = "block"; box.style.display = "none"; return;
+  }
+  if (min >= max) {
+    errEl.textContent = "Target Min must be less than Target Max."; errEl.style.display = "block"; box.style.display = "none"; return;
+  }
+  errEl.style.display = "none";
+  const autoMid = r3((min + max) / 2);
+  const middleTarget = customMid !== null ? r3(customMid) : autoMid;
+  const deviation = r3(Math.abs(middleTarget - actual));
+  const zOffset = r3((deviation * 0.17) / 2.0);
+  haptic();
+
+  let actionHtml = "", actionText = "";
+  if (actual < min) {
+    actionText = "Press +X " + zOffset.toFixed(3) + " mm (OUTSIDE)";
+    actionHtml = '<div class="action-box z"><div class="action-title">ACTION REQUIRED</div><p class="action-text">Actual reading is <strong>below minimum</strong>.<br/>Move chaser <strong>OUTSIDE</strong> — value will increase.</p><p style="color:#22c55e;font-size:20px;font-weight:700;margin:8px 0 0;">Press +X ' + zOffset.toFixed(3) + ' mm</p></div>';
+  } else if (actual > max) {
+    actionText = "Press -X " + zOffset.toFixed(3) + " mm (TOWARD NIPPLE)";
+    actionHtml = '<div class="action-box z"><div class="action-title">ACTION REQUIRED</div><p class="action-text">Actual reading is <strong>above maximum</strong>.<br/>Move chaser <strong>TOWARD NIPPLE</strong> — value will decrease.</p><p style="color:#ef4444;font-size:20px;font-weight:700;margin:8px 0 0;">Press −X ' + zOffset.toFixed(3) + ' mm</p></div>';
+  } else {
+    actionText = "Wear Offset " + zOffset.toFixed(3) + " mm";
+    actionHtml = '<div class="action-box z"><div class="action-title">ACTION REQUIRED</div><p class="action-text">Apply X-Axis Wear Offset of <strong>' + zOffset.toFixed(3) + ' mm</strong></p><p class="action-note">Shifts tool along X-axis to widen thread groove without affecting taper depth</p></div>';
+  }
+
+  box.innerHTML =
+    '<div class="res-title">Results</div>' +
+    '<div class="math-row"><span class="math-k">Middle Target:</span><span class="math-v">' + middleTarget.toFixed(3) + ' mm</span></div>' +
+    '<div class="math-row"><span class="math-k">Deviation:</span><span class="math-v">|' + middleTarget.toFixed(3) + ' - ' + actual.toFixed(3) + '| = ' + deviation.toFixed(3) + ' mm</span></div>' +
+    '<div class="math-row"><span class="math-k">Z-Offset Formula:</span><span class="math-v">(' + deviation.toFixed(3) + ' × 0.17) ÷ 2.0 = ' + zOffset.toFixed(3) + ' mm</span></div>' +
+    '<div class="divider"></div>' +
+    '<div class="big-label">X-Axis Wear Offset</div>' +
+    '<div class="big-val z">' + zOffset.toFixed(3) + ' mm</div>' + actionHtml;
+  box.style.display = "block";
+
+  addHistoryEntry({
+    category: "thread",
+    title: "Thread Size Correction",
+    summary: "X-Axis Offset: " + zOffset.toFixed(3) + " mm — " + actionText,
+    inputs: { "Size Min": min.toFixed(3), "Size Max": max.toFixed(3), "Actual Gauge": actual.toFixed(3) },
+    results: { "Middle Target": middleTarget.toFixed(3) + " mm", Deviation: deviation.toFixed(3) + " mm", "X-Axis Offset": zOffset.toFixed(3) + " mm", Action: actionText }
+  });
+}
+
+function clearThread() {
+  calcState.threadInputs = { targetMin:"", targetMax:"", customMiddleTarget:"", actualReading:"" };
+  document.getElementById("threadErr").style.display = "none";
+  document.getElementById("threadRes").style.display = "none";
+  saveCalcState();
+  syncCalcUI();
+}
+
+function onBossInput() {
+  calcState.bossInputs = { headDia: document.getElementById("bossHead").value, tailDia: document.getElementById("bossTail").value };
+  document.getElementById("bossErr").style.display = "none";
+  document.getElementById("bossRes").style.display = "none";
+  saveCalcState();
+}
+
+function calcBoss() {
+  const head = parseSafe(calcState.bossInputs.headDia), tail = parseSafe(calcState.bossInputs.tailDia);
+  const errEl = document.getElementById("bossErr");
+  const box = document.getElementById("bossRes");
+  if (head === null || tail === null) {
+    errEl.textContent = "Please enter both Head and Tail boss diameters."; errEl.style.display = "block"; box.style.display = "none"; return;
+  }
+  if (head === tail) {
+    errEl.textContent = "Head and Tail diameters are equal — no correction needed."; errEl.style.display = "block"; box.style.display = "none"; return;
+  }
+  errEl.style.display = "none";
+  const diff = r3(Math.abs(head - tail));
+  const halfDiff = r3(diff / 2);
+  const xCorrection = r3(halfDiff * 0.2);
+  const lesser = head < tail ? "HEAD" : "TAIL";
+  const bigger = head > tail ? "HEAD" : "TAIL";
+  haptic();
+
+  box.innerHTML =
+    '<div class="res-title">Results</div>' +
+    '<div class="math-row"><span class="math-k">Difference:</span><span class="math-v">|' + head.toFixed(3) + ' − ' + tail.toFixed(3) + '| = ' + diff.toFixed(3) + ' mm</span></div>' +
+    '<div class="math-row"><span class="math-k">Half Difference:</span><span class="math-v">' + diff.toFixed(3) + ' ÷ 2 = ' + halfDiff.toFixed(3) + ' mm</span></div>' +
+    '<div class="math-row"><span class="math-k">X Correction:</span><span class="math-v">' + halfDiff.toFixed(3) + ' × 0.200 = ' + xCorrection.toFixed(3) + ' mm</span></div>' +
+    '<div class="divider"></div>' +
+    '<div class="big-label">X-Axis Correction Value</div>' +
+    '<div class="big-val boss">' + xCorrection.toFixed(3) + ' mm</div>' +
+    '<div class="action-box boss"><div class="action-title">ACTION REQUIRED</div>' +
+    '<p class="action-text"><strong>' + lesser + ' side</strong> has smaller dia → give <strong style="color:#22c55e;">+X ' + xCorrection.toFixed(3) + ' mm</strong></p>' +
+    '<p class="action-text" style="margin-top:6px;"><strong>' + bigger + ' side</strong> has larger dia → give <strong style="color:#ef4444;">−X ' + xCorrection.toFixed(3) + ' mm</strong></p></div>';
+  box.style.display = "block";
+
+  addHistoryEntry({
+    category: "boss",
+    title: "Boss Dia Rectification",
+    summary: "X Correction: " + xCorrection.toFixed(3) + " mm (" + lesser + " +X, " + bigger + " -X)",
+    inputs: { "Head Boss Dia": head.toFixed(3), "Tail Boss Dia": tail.toFixed(3) },
+    results: { Difference: diff.toFixed(3) + " mm", "Half Diff": halfDiff.toFixed(3) + " mm", "X Correction": xCorrection.toFixed(3) + " mm" }
+  });
+}
+
+function clearBoss() {
+  calcState.bossInputs = { headDia:"", tailDia:"" };
+  document.getElementById("bossErr").style.display = "none";
+  document.getElementById("bossRes").style.display = "none";
+  saveCalcState();
+  syncCalcUI();
+}
+
+/* ==================== TAB 2: CNC OFFSET ==================== */
+let offState = {
+  prevDia:"", prevLen:"", todayDia:"", todayLen:"",
+  m24PrevR1:"", m24PrevR2:"", m24InR1:"", m24InR2:"",
+  m24StepsR1:["","","","","","",""], m24StepsR2:["","","","","","",""],
+  m26PrevR1:"", m26PrevR2:"", m21PrevR1:"", m21PrevR2:""
+};
+let m24Calc = null;
+
+function sanitizeDec(val) {
+  let out = String(val).replace(/[^0-9.\-]/g, "");
+  const parts = out.split(".");
+  if (parts.length > 2) out = parts[0] + "." + parts.slice(1).join("");
+  if (out.indexOf("-") > 0) out = out.replace(/-/g, "");
+  return out;
+}
+
+function saveOffsetState() {
+  try { localStorage.setItem(OFFSET_KEY, JSON.stringify(offState)); } catch(e) {}
+}
+
+function loadOffsetState() {
+  try {
+    const raw = localStorage.getItem(OFFSET_KEY);
+    if (raw) offState = Object.assign(offState, JSON.parse(raw));
+  } catch(e) {}
+  ["prevDia","prevLen","todayDia","todayLen","m24PrevR1","m24PrevR2","m26PrevR1","m26PrevR2","m21PrevR1","m21PrevR2"].forEach(id => {
+    document.getElementById(id).value = offState[id] || "";
+  });
+  updateDiffPills();
+}
+
+function getDiffs() {
+  const pd = parseSafe(offState.prevDia), td = parseSafe(offState.todayDia);
+  const pl = parseSafe(offState.prevLen), tl = parseSafe(offState.todayLen);
+  return {
+    diaDiff: (pd !== null && td !== null) ? (pd - td) : null,
+    lenDiff: (pl !== null && tl !== null) ? (pl - tl) : null
+  };
+}
+
+function renderPill(elId, label, val) {
+  const el = document.getElementById(elId);
+  if (val === null) {
+    el.innerHTML = '<div class="d-pill-lbl">' + label + '</div><div class="d-pill-val" style="color:var(--d-muted);">—</div>';
+    return;
+  }
+  const color = val > 0 ? "var(--d-green)" : val < 0 ? "var(--d-red)" : "var(--d-muted)";
+  const tag = val > 0 ? "+ toward product" : val < 0 ? "− away from product" : "no change";
+  el.innerHTML = '<div class="d-pill-lbl">' + label + '</div><div class="d-pill-val" style="color:' + color + ';">' + (val >= 0 ? "+" : "") + fmt4(val) + '</div><div class="d-pill-tag" style="color:' + color + ';">' + tag + '</div>';
+}
+
+function updateDiffPills() {
+  const { diaDiff, lenDiff } = getDiffs();
+  renderPill("diaDiffPill", "Dia Diff", diaDiff);
+  renderPill("lenDiffPill", "Len Diff", lenDiff);
+}
+
+function onOffsetInput() {
+  ["prevDia","prevLen","todayDia","todayLen","m24PrevR1","m24PrevR2","m26PrevR1","m26PrevR2","m21PrevR1","m21PrevR2"].forEach(id => {
+    const el = document.getElementById(id);
+    const clean = sanitizeDec(el.value);
+    if (el.value !== clean) el.value = clean;
+    offState[id] = clean;
+  });
+  updateDiffPills();
+  saveOffsetState();
+}
+
+function renderM24Detail(key, label, calculated) {
+  const inHandStr = key === "r1" ? offState.m24InR1 : offState.m24InR2;
+  const steps = key === "r1" ? offState.m24StepsR1 : offState.m24StepsR2;
+  const inHandVal = parseSafe(inHandStr);
+  const applyNow = inHandVal !== null ? calculated - inHandVal : null;
+  const stepsSum = steps.reduce((a, v) => a + (parseSafe(v) ?? 0), 0);
+  const applyNowSteps = applyNow !== null ? applyNow + stepsSum : null;
+  const left = inHandVal !== null ? inHandVal - stepsSum : null;
+
+  const stepCells = steps.map((v, i) =>
+    '<div class="step-cell"><div class="step-num">' + (i+1) + '</div><input class="step-in" type="text" inputmode="decimal" value="' + esc(v) + '" placeholder="0" oninput="onM24Step(\'' + key + '\',' + i + ',this.value)" /></div>'
+  ).join("");
+
+  return '<div class="od-wrap">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+      '<span style="font-size:12px;color:var(--d-muted);text-transform:uppercase;letter-spacing:0.8px;">' + label + '</span>' +
+      '<span style="font-size:21px;font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--d-orange);">' + fmt4(calculated) + '</span>' +
+    '</div>' +
+    '<div class="od-box">' +
+      '<div class="od-tag" style="color:var(--d-orange);">IN HAND</div>' +
+      '<input class="d-input" type="text" inputmode="decimal" value="' + esc(inHandStr) + '" placeholder="0.0000" oninput="onM24InHand(\'' + key + '\',this.value)" />' +
+      (applyNow !== null ? '<div class="od-apply"><span style="font-size:11px;color:var(--d-muted);">APPLY NOW</span><span class="od-apply-val" style="color:' + (applyNow >= 0 ? 'var(--d-green)' : 'var(--d-red)') + ';">' + (applyNow >= 0 ? "+" : "") + fmt4(applyNow) + '</span></div>' : '') +
+    '</div>' +
+    '<div class="od-box">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+        '<span class="od-tag" style="color:var(--d-orange);margin:0;">RELEASE IN STEPS</span>' +
+        (steps.some(s => s !== "") ? '<button style="background:none;border:none;color:var(--d-red);font-size:12px;font-weight:700;cursor:pointer;" onclick="clearM24Steps(\'' + key + '\')">Clear</button>' : '') +
+      '</div>' +
+      '<div class="steps-grid">' + stepCells + '</div>' +
+      (applyNow !== null ? '<div class="od-apply"><span style="font-size:11px;color:var(--d-muted);">APPLY NOW</span><span class="od-apply-val" style="color:var(--d-orange);">' + (applyNowSteps >= 0 ? "+" : "") + fmt4(applyNowSteps) + '</span></div><div class="od-counter">released <span style="color:var(--d-green);">' + fmt4(stepsSum) + '</span>  ·  left <span style="color:' + (left < 0 ? 'var(--d-red)' : 'var(--d-text)') + ';">' + fmt4(left) + '</span></div>' : '') +
+    '</div>' +
+  '</div>';
+}
+
+function renderM24Today() {
+  const box = document.getElementById("m24Today");
+  if (!m24Calc) { box.style.display = "none"; return; }
+  box.innerHTML = '<div class="d-today-h">TODAY</div>' + renderM24Detail("r1", "R1", m24Calc.r1) + renderM24Detail("r2", "R2", m24Calc.r2);
+  box.style.display = "block";
+}
+
+function onM24InHand(key, val) {
+  const clean = sanitizeDec(val);
+  if (key === "r1") offState.m24InR1 = clean; else offState.m24InR2 = clean;
+  saveOffsetState();
+  renderM24Today();
+}
+
+function onM24Step(key, idx, val) {
+  let clean = sanitizeDec(val);
+  const inHandVal = parseSafe(key === "r1" ? offState.m24InR1 : offState.m24InR2);
+  const steps = key === "r1" ? offState.m24StepsR1 : offState.m24StepsR2;
+  const newNum = parseSafe(clean) ?? 0;
+  if (inHandVal !== null) {
+    const otherSum = steps.reduce((acc, s, i) => i === idx ? acc : acc + (parseSafe(s) ?? 0), 0);
+    if (otherSum + newNum > inHandVal) {
+      clean = String(parseFloat(Math.max(0, inHandVal - otherSum).toFixed(4)));
+    }
+  }
+  steps[idx] = clean;
+  saveOffsetState();
+  renderM24Today();
+}
+
+function clearM24Steps(key) {
+  if (key === "r1") offState.m24StepsR1 = ["","","","","","",""];
+  else offState.m24StepsR2 = ["","","","","","",""];
+  saveOffsetState();
+  renderM24Today();
+}
+
+function calcM24() {
+  haptic();
+  const { lenDiff } = getDiffs();
+  const errEl = document.getElementById("m24Err");
+  if (lenDiff === null) { errEl.textContent = "Fill Part Measurements (Lengths) first."; errEl.style.display = "block"; return; }
+  const r1 = parseSafe(offState.m24PrevR1), r2 = parseSafe(offState.m24PrevR2);
+  if (r1 === null || r2 === null) { errEl.textContent = "Enter Previous Day R1 and R2."; errEl.style.display = "block"; return; }
+  errEl.style.display = "none";
+  m24Calc = { r1: r1 + lenDiff, r2: r2 + lenDiff / 2 };
+  offState.m24InR1 = ""; offState.m24InR2 = "";
+  offState.m24StepsR1 = ["","","","","","",""]; offState.m24StepsR2 = ["","","","","","",""];
+  saveOffsetState();
+  renderM24Today();
+
+  addHistoryEntry({
+    category: "m24",
+    title: "Machine 24 · Facing Tool",
+    summary: "R1: " + fmt4(m24Calc.r1) + " · R2: " + fmt4(m24Calc.r2) + " (LenDiff " + (lenDiff >= 0 ? "+" : "") + fmt4(lenDiff) + ")",
+    inputs: { "Prev Length": offState.prevLen, "Today Length": offState.todayLen, "Prev R1": fmt4(r1), "Prev R2": fmt4(r2) },
+    results: { "Len Diff": (lenDiff >= 0 ? "+" : "") + fmt4(lenDiff), "Today R1": fmt4(m24Calc.r1), "Today R2": fmt4(m24Calc.r2) }
+  });
+}
+
+function calcM26() {
+  haptic();
+  const { diaDiff } = getDiffs();
+  const errEl = document.getElementById("m26Err");
+  if (diaDiff === null) { errEl.textContent = "Fill Part Measurements (Diameters) first."; errEl.style.display = "block"; return; }
+  const r1 = parseSafe(offState.m26PrevR1), r2 = parseSafe(offState.m26PrevR2);
+  if (r1 === null || r2 === null) { errEl.textContent = "Enter Previous Day R1 and R2."; errEl.style.display = "block"; return; }
+  errEl.style.display = "none";
+  const nr1 = r1 + diaDiff, nr2 = r2 + diaDiff;
+  const box = document.getElementById("m26Today");
+  box.innerHTML = '<div class="d-today-h">TODAY</div>' +
+    '<div class="d-simple-row"><span style="color:var(--d-muted);">R1</span><span class="d-simple-val" style="color:var(--d-blue);">' + fmt4(nr1) + '</span></div>' +
+    '<div class="d-simple-row"><span style="color:var(--d-muted);">R2</span><span class="d-simple-val" style="color:var(--d-blue);">' + fmt4(nr2) + '</span></div>';
+  box.style.display = "block";
+
+  addHistoryEntry({
+    category: "m26",
+    title: "Machine 26 · Turning Tool",
+    summary: "R1: " + fmt4(nr1) + " · R2: " + fmt4(nr2) + " (DiaDiff " + (diaDiff >= 0 ? "+" : "") + fmt4(diaDiff) + ")",
+    inputs: { "Prev Dia": offState.prevDia, "Today Dia": offState.todayDia, "Prev R1": fmt4(r1), "Prev R2": fmt4(r2) },
+    results: { "Dia Diff": (diaDiff >= 0 ? "+" : "") + fmt4(diaDiff), "Today R1": fmt4(nr1), "Today R2": fmt4(nr2) }
+  });
+}
+
+function calcM21() {
+  haptic();
+  const { diaDiff } = getDiffs();
+  const errEl = document.getElementById("m21Err");
+  if (diaDiff === null) { errEl.textContent = "Fill Part Measurements (Diameters) first."; errEl.style.display = "block"; return; }
+  const r1 = parseSafe(offState.m21PrevR1), r2 = parseSafe(offState.m21PrevR2);
+  if (r1 === null || r2 === null) { errEl.textContent = "Enter Previous Day Head A and Tail B."; errEl.style.display = "block"; return; }
+  errEl.style.display = "none";
+  const nr1 = r1 + diaDiff, nr2 = r2 + diaDiff;
+  const box = document.getElementById("m21Today");
+  box.innerHTML = '<div class="d-today-h">TODAY</div>' +
+    '<div class="d-simple-row"><span style="color:var(--d-muted);">HEAD A</span><span class="d-simple-val" style="color:var(--d-purple);">' + fmt4(nr1) + '</span></div>' +
+    '<div class="d-simple-row"><span style="color:var(--d-muted);">TAIL B</span><span class="d-simple-val" style="color:var(--d-purple);">' + fmt4(nr2) + '</span></div>';
+  box.style.display = "block";
+
+  addHistoryEntry({
+    category: "m21",
+    title: "Machine 21 · Threading Tool",
+    summary: "Head A: " + fmt4(nr1) + " · Tail B: " + fmt4(nr2) + " (DiaDiff " + (diaDiff >= 0 ? "+" : "") + fmt4(diaDiff) + ")",
+    inputs: { "Prev Dia": offState.prevDia, "Today Dia": offState.todayDia, "Prev Head A": fmt4(r1), "Prev Tail B": fmt4(r2) },
+    results: { "Dia Diff": (diaDiff >= 0 ? "+" : "") + fmt4(diaDiff), "Today Head A": fmt4(nr1), "Today Tail B": fmt4(nr2) }
+  });
+}
+
+function resetOffset() {
+  haptic();
+  offState = {
+    prevDia:"", prevLen:"", todayDia:"", todayLen:"",
+    m24PrevR1:"", m24PrevR2:"", m24InR1:"", m24InR2:"",
+    m24StepsR1:["","","","","","",""], m24StepsR2:["","","","","","",""],
+    m26PrevR1:"", m26PrevR2:"", m21PrevR1:"", m21PrevR2:""
+  };
+  m24Calc = null;
+  document.getElementById("m24Today").style.display = "none";
+  document.getElementById("m26Today").style.display = "none";
+  document.getElementById("m21Today").style.display = "none";
+  document.getElementById("m24Err").style.display = "none";
+  document.getElementById("m26Err").style.display = "none";
+  document.getElementById("m21Err").style.display = "none";
+  saveOffsetState();
+  loadOffsetState();
+}
+
+// Init
+loadHistory();
+loadCalcState();
+loadOffsetState();
+
+// Offline PWA Service Worker
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

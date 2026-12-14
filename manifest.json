@@ -1,0 +1,19 @@
+{
+  "name": "CNC Graphite Nipple Calculator",
+  "short_name": "CNC Calc",
+  "description": "Offline CNC Graphite Nipple Calculator with Head/Tail Taper, Thread, Boss Dia, CNC Offset (M24/M26/M21), and Calculation History.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0f4f8",
+  "theme_color": "#0077b6",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
